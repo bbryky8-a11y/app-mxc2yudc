@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بناء سريع</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:sans-serif;background:#0b0f14;color:#e6edf3;padding:20px 16px 40px;max-width:640px;margin-inline:auto}
+  h1{font-size:24px;margin:6px 0 18px}
+  label{display:block;color:#9aa7b4;margin:18px 0 8px;font-size:15px}
+  input[type=text],input[type=url],select,textarea{width:100%;padding:14px;font-size:16px;color:#e6edf3;background:#11161d;border:1px solid #3a4452;border-radius:14px}
+  textarea{min-height:200px;direction:ltr;text-align:left;font-family:monospace;font-size:14px}
+  #pkg,#url,#ghToken{direction:ltr;text-align:left}
+  .hint{font-size:13px;color:#8b98a5;margin-top:6px;line-height:1.7}
+  .tabs{display:flex;gap:8px}
+  .tab{flex:1;padding:12px 4px;font-size:14px;border:0;border-radius:14px;background:transparent;color:#9aa7b4}
+  .tab.on{background:#0d2a3a;color:#38bdf8}
+  button{width:100%;padding:15px;font-size:17px;border:0;border-radius:16px;background:#38bdf8;color:#04293a;margin-top:10px;font-weight:bold}
+  button.sec{background:transparent;color:#38bdf8;border:1px solid #3a4452;font-weight:normal}
+  button:disabled{opacity:.5}
+  .row{display:flex;gap:12px;align-items:stretch}
+  .row .col{flex:1}
+  #iconPrev{width:96px;height:96px;border-radius:22px;background:#1b222b;object-fit:cover;flex:none}
+  details{margin-top:18px;background:#11161d;border-radius:14px;padding:12px 14px}
+  summary{color:#9aa7b4;font-size:15px}
+  .perm{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:16px;margin:0;color:#e6edf3}
+  .perm input{width:20px;height:20px}
+  #msg{margin-top:14px;white-space:pre-wrap;font-size:15px;line-height:1.7;word-break:break-word}
+  a{color:#38bdf8}
+</style>
+</head>
+<body>
+<h1>بناء سريع</h1>
+
+<div id="warn" style="display:none;background:#3b2f0b;color:#ffe08a;border-radius:12px;padding:12px;margin-bottom:12px;font-size:15px;line-height:1.7">
+  ⚠️ هذه الصفحة مفتوحة داخل معاينة تمنع الاتصال بالإنترنت. احفظ الملف في الهاتف ثم افتحه بمتصفح <b>Chrome</b>.
+</div>
+
+<label>اسم التطبيق</label>
+<input type="text" id="name" placeholder="تطبيقي الرائع">
+
+<label>اسم الحزمة</label>
+<input type="text" id="pkg" placeholder="com.yourname.yourapp">
+<div class="hint">اتركه فارغاً ليتم إنشاؤه تلقائياً.</div>
+
+<label>مصدر المحتوى</label>
+<div class="tabs">
+  <button class="tab" data-t="file">اختر ملف HTML</button>
+  <button class="tab" data-t="url">URL</button>
+  <button class="tab on" data-t="paste">لصق HTML</button>
+</div>
+
+<div id="pn-paste">
+  <label>لصق HTML</label>
+  <button class="sec" id="pasteBtn" style="background:#38bdf8;color:#04293a;border:0;margin-top:0">لصق من الحافظة</button>
+  <textarea id="html" placeholder="الصق كود HTML هنا أو اضغط على لصق من الحافظة..." style="margin-top:12px"></textarea>
+</div>
+<div id="pn-file" style="display:none">
+  <label>ملف HTML</label>
+  <input type="file" id="htmlFile" accept=".html,.htm,text/html" style="color:#e6edf3">
+  <div class="hint" id="fileInfo">لم يتم اختيار ملف.</div>
+</div>
+<div id="pn-url" style="display:none">
+  <label>رابط الموقع</label>
+  <input type="url" id="url" placeholder="https://example.com">
+  <div class="hint">يفتح التطبيق هذا الموقع داخله (يحتاج إنترنت).</div>
+</div>
+
+<label>اختر أيقونة (اختياري)</label>
+<div class="row">
+  <img id="iconPrev" alt="">
+  <div class="col">
+    <input type="file" id="icon" accept="image/*" hidden>
+    <button class="sec" id="iconBtn" style="margin-top:0">اختر أيقونة (اختياري)</button>
+    <button class="sec" id="randIcon">اقتراح عشوائي</button>
+  </div>
+</div>
+
+<details>
+  <summary>خيارات متقدمة (الإصدار والأذونات)</summary>
+  <label>أدنى إصدار أندرويد</label>
+  <select id="ver"></select>
+  <div class="hint">يعمل التطبيق من هذا الإصدار حتى أحدث أندرويد.</div>
+  <label>الأذونات</label>
+  <div id="perms"></div>
+</details>
+
+<details id="ghBox" open>
+  <summary>حساب GitHub (مطلوب للبناء)</summary>
+  <label>GitHub Token</label>
+  <input type="text" id="ghToken" placeholder="ghp_..." autocomplete="off">
+  <div class="hint">
+    افتح <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=html2apk" target="_blank" rel="noopener">رابط إنشاء التوكن</a> واختر Generate token ثم الصقه هنا. يُحفظ في هذا المتصفح فقط.
+    سيُنشأ مستودع <b>عام</b> يُبنى فيه التطبيق (3 إلى 8 دقائق).
+  </div>
+  <button class="sec" id="delTok">حذف التوكن من هذا المتصفح</button>
+</details>
+
+<button id="ghBtn" style="margin-top:22px">🔧 إنشاء وبناء APK</button>
+<button class="sec" id="buildBtn">تنزيل المشروع (ZIP) فقط</button>
+<div id="msg"></div>
+
+<script type="text/plain" id="javaTpl">
+package __PKG__;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.PermissionInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.DownloadListener;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.util.ArrayList;
+
+public class MainActivity extends Activity {
+    private static final int FILE_REQ = 2;
+    private static final String START_URL = "__START__";
+
+    private WebView web;
+    private ValueCallback<Uri[]> filePathCb;
+    private ValueCallback<Uri> fileCbOld;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        web = new WebView(this);
+        setContentView(web);
+
+        if (Build.VERSION.SDK_INT >= 35) {
+            web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    android.graphics.Insets i = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                    v.setPadding(i.left, i.top, i.right, i.bottom);
+                    return WindowInsets.CONSUMED;
+                }
+            });
+        }
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setGeolocationEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        if (Build.VERSION.SDK_INT >= 17) s.setMediaPlaybackRequiresUserGesture(false);
+        if (Build.VERSION.SDK_INT >= 21) s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url == null) return false;
+                String u = url.toLowerCase();
+                if (u.startsWith("http:") || u.startsWith("https:") || u.startsWith("file:")
+                        || u.startsWith("about:") || u.startsWith("data:") || u.startsWith("javascript:")
+                        || u.startsWith("blob:")) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (ActivityNotFoundException ignored) { }
+                return true;
+            }
+        });
+
+        web.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) { }
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest r) {
+                runOnUiThread(new Runnable() {
+                    public void run() { r.grant(r.getResources()); }
+                });
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback cb) {
+                cb.invoke(o, true, false);
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (filePathCb != null) filePathCb.onReceiveValue(null);
+                filePathCb = cb;
+                try {
+                    startActivityForResult(p.createIntent(), FILE_REQ);
+                } catch (Exception e) {
+                    filePathCb = null;
+                    return false;
+                }
+                return true;
+            }
+
+            public void openFileChooser(ValueCallback<Uri> cb, String type, String capture) {
+                if (fileCbOld != null) fileCbOld.onReceiveValue(null);
+                fileCbOld = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Select"), FILE_REQ);
+                } catch (Exception e) {
+                    fileCbOld = null;
+                }
+            }
+        });
+
+        if (b != null) {
+            web.restoreState(b);
+        } else {
+            web.loadUrl(START_URL);
+        }
+        askPermissions();
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == FILE_REQ) {
+            if (filePathCb != null) {
+                Uri[] r = null;
+                if (res == RESULT_OK && data != null) {
+                    if (data.getClipData() != null) {
+                        int n = data.getClipData().getItemCount();
+                        r = new Uri[n];
+                        for (int i = 0; i < n; i++) r[i] = data.getClipData().getItemAt(i).getUri();
+                    } else if (data.getData() != null) {
+                        r = new Uri[]{ data.getData() };
+                    }
+                }
+                filePathCb.onReceiveValue(r);
+                filePathCb = null;
+            }
+            if (fileCbOld != null) {
+                fileCbOld.onReceiveValue((res == RESULT_OK && data != null) ? data.getData() : null);
+                fileCbOld = null;
+            }
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
+
+    private void askPermissions() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            PackageManager pm = getPackageManager();
+            PackageInfo pi = pm.getPackageInfo(getPackageName(), PackageManager.GET_PERMISSIONS);
+            ArrayList<String> need = new ArrayList<String>();
+            if (pi.requestedPermissions != null) {
+                for (String p : pi.requestedPermissions) {
+                    try {
+                        PermissionInfo info = pm.getPermissionInfo(p, 0);
+                        boolean danger = (info.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE)
+                                == PermissionInfo.PROTECTION_DANGEROUS;
+                        if (danger && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) need.add(p);
+                    } catch (Exception ignored) { }
+                }
+            }
+            if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1);
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (web != null) web.saveState(out);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) web.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.stopLoading();
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+}
+</script>
+
+<script>
+var VERSIONS = [
+  [11, "Android 3.0 (11)"], [12, "Android 3.1 (12)"], [13, "Android 3.2 (13)"],
+  [14, "Android 4.0 (14)"], [15, "Android 4.0.3 (15)"], [16, "Android 4.1 (16)"],
+  [17, "Android 4.2 (17)"], [18, "Android 4.3 (18)"], [19, "Android 4.4 (19)"],
+  [21, "Android 5.0 (21)"], [22, "Android 5.1 (22)"], [23, "Android 6.0 (23)"],
+  [24, "Android 7.0 (24)"], [25, "Android 7.1 (25)"], [26, "Android 8.0 (26)"],
+  [27, "Android 8.1 (27)"], [28, "Android 9 (28)"], [29, "Android 10 (29)"],
+  [30, "Android 11 (30)"], [31, "Android 12 (31)"], [32, "Android 12L (32)"],
+  [33, "Android 13 (33)"], [34, "Android 14 (34)"], [35, "Android 15 (35)"]
+];
+var COMPILE_SDK = 35, TARGET_SDK = 35;
+var AGP = "8.7.3", GRADLE = "8.9";
+
+var PERMS = [
+  ["الإنترنت", ["android.permission.INTERNET"], true],
+  ["حالة الشبكة", ["android.permission.ACCESS_NETWORK_STATE"], true],
+  ["الكاميرا", ["android.permission.CAMERA"], false],
+  ["الميكروفون", ["android.permission.RECORD_AUDIO"], false],
+  ["الموقع", ["android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION"], false],
+  ["التخزين والملفات", ["android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"], false],
+  ["الاهتزاز", ["android.permission.VIBRATE"], false],
+  ["إبقاء الشاشة مضاءة", ["android.permission.WAKE_LOCK"], false],
+  ["الإشعارات", ["android.permission.POST_NOTIFICATIONS"], false],
+  ["البلوتوث", ["android.permission.BLUETOOTH","android.permission.BLUETOOTH_ADMIN","android.permission.BLUETOOTH_CONNECT","android.permission.BLUETOOTH_SCAN"], false]
+];
+var JAVA_RESERVED = ("abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null").split(" ");
+
+var $ = function(id){ return document.getElementById(id); };
+var iconBytes = null, fileHtml = "", src = "paste";
+
+function say(t){ $("msg").textContent = t; }
+
+$("ver").innerHTML = VERSIONS.map(function(v){
+  return '<option value="' + v[0] + '"' + (v[0] === 21 ? " selected" : "") + '>' + v[1] + '</option>';
+}).join("");
+$("perms").innerHTML = PERMS.map(function(p, i){
+  return '<label class="perm"><input type="checkbox" id="p' + i + '"' + (p[2] ? " checked" : "") + '> ' + p[0] + '</label>';
+}).join("");
+
+// ---- التبويبات ----
+var tabs = document.querySelectorAll(".tab");
+for (var ti = 0; ti < tabs.length; ti++) {
+  tabs[ti].onclick = function(){
+    src = this.getAttribute("data-t");
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle("on", tabs[j] === this);
+    ["paste", "file", "url"].forEach(function(k){ $("pn-" + k).style.display = (k === src) ? "block" : "none"; });
+  };
+}
+
+// ---- التوكن (يُحفظ في هذا المتصفح فقط) ----
+try { $("ghToken").value = localStorage.getItem("h2a_token") || ""; } catch (e) {}
+$("ghToken").oninput = function(){ try { localStorage.setItem("h2a_token", $("ghToken").value.trim()); } catch (e) {} };
+$("delTok").onclick = function(){
+  $("ghToken").value = "";
+  try { localStorage.removeItem("h2a_token"); } catch (e) {}
+  say("تم حذف التوكن من هذا المتصفح. احذفه أيضاً من إعدادات GitHub.");
+};
+
+// ---- الأيقونة ----
+function setIconFromCanvas(c){
+  var url = c.toDataURL("image/png");
+  $("iconPrev").src = url;
+  var bin = atob(url.split(",")[1]);
+  iconBytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) iconBytes[i] = bin.charCodeAt(i);
+}
+$("iconBtn").onclick = function(){ $("icon").click(); };
+$("icon").onchange = function(e){
+  var f = e.target.files[0];
+  if (!f) return;
+  var img = new Image();
+  img.onload = function(){
+    var c = document.createElement("canvas");
+    c.width = c.height = 192;
+    var s = Math.min(img.width, img.height);
+    c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 192, 192);
+    setIconFromCanvas(c);
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror = function(){ say("تعذّر قراءة الصورة"); };
+  img.src = URL.createObjectURL(f);
+};
+$("randIcon").onclick = function(){
+  var c = document.createElement("canvas");
+  c.width = c.height = 192;
+  var ctx = c.getContext("2d");
+  var h = Math.floor(Math.random() * 360);
+  var g = ctx.createLinearGradient(0, 0, 192, 192);
+  g.addColorStop(0, "hsl(" + h + ",75%,55%)");
+  g.addColorStop(1, "hsl(" + ((h + 50) % 360) + ",75%,40%)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 192, 192);
+  var n = ($("name").value.trim() || "A").charAt(0).toUpperCase();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 110px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(n, 96, 102);
+  setIconFromCanvas(c);
+};
+
+// ---- المحتوى ----
+$("htmlFile").onchange = function(e){
+  var f = e.target.files[0];
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){ fileHtml = r.result; $("fileInfo").textContent = "تم اختيار: " + f.name + " (" + f.size + " بايت)"; };
+  r.readAsText(f, "utf-8");
+};
+function manualPaste(){
+  $("html").focus();
+  say("المتصفح منع اللصق التلقائي. اضغط مطولاً داخل مربع الكود ثم اختر «لصق».");
+}
+$("pasteBtn").onclick = function(){
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(function(t){
+      if (!t) { say("الحافظة فارغة. انسخ كود HTML أولاً."); return; }
+      $("html").value = t;
+      say("تم لصق الكود (" + t.length + " حرف).");
+    }).catch(manualPaste);
+  } else {
+    manualPaste();
+  }
+};
+
+// ---- ZIP ----
+var crcTable = (function(){
+  var t = [];
+  for (var n = 0; n < 256; n++) {
+    var c = n;
+    for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(b){
+  var c = 0xFFFFFFFF;
+  for (var i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(files){
+  var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+  var d = new Date();
+  var dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  var dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  files.forEach(function(f){
+    var name = enc.encode(f.name);
+    var data = (typeof f.data === "string") ? enc.encode(f.data) : f.data;
+    var crc = crc32(data);
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.se
